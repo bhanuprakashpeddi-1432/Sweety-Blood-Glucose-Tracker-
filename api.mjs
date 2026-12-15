@@ -1,5 +1,6 @@
 import express from 'express'
 import cookieParser from 'cookie-parser'
+import { resolve } from 'node:path'
 import { auth } from './auth.mjs'
 import { today } from './db.mjs'
 import { slots } from './client/slots.js'
@@ -14,7 +15,10 @@ function dateError(day) {
 export function createApp(db) {
   const app = express()
   const api = express.Router()
-  app.use('/api',express.json(),cookieParser(),api)
+  app.use('/api',(_req,res,next)=>{
+    res.set('Cache-Control','no-store')
+    next()
+  },express.json(),cookieParser(),api)
   auth(api,db)
   api.param('id',(req,res,next,id)=>{
     if (!/^[1-9]\d*$/.test(id) || Number(id)>2147483647)
@@ -73,7 +77,17 @@ export function createApp(db) {
     function summary(from,to) {
       const values = rows.filter(r=>r.day>=from && r.day<=to).map(r=>r.value)
       const count = values.length
-      return {from,to,count,high:count ? Math.max(...values) : null,
+      const daily = new Map()
+      for (const row of rows) {
+        if (row.day < from || row.day > to) continue
+        const bucket = daily.get(row.day) ?? []
+        bucket.push(row.value)
+        daily.set(row.day,bucket)
+      }
+      const trend = Array.from(daily,([day,items])=>({
+        day, average:(items.reduce((a,b)=>a+b,0)/items.length).toFixed(1)
+      }))
+      return {from,to,count,trend,high:count ? Math.max(...values) : null,
         low:count ? Math.min(...values) : null,
         average:count ? (values.reduce((a,b)=>a+b,0)/count).toFixed(1) : null}
     }
@@ -81,6 +95,7 @@ export function createApp(db) {
       reports:[summary(day,day),summary(first,day),summary(start,end)]})
   })
   app.use(express.static('dist'))
+  app.get(['/login','/register','/dashboard'],(_,res)=>res.sendFile(resolve('dist/index.html')))
   app.use((err,req,res,next)=>{
     if (err.status===400) return res.status(400).json({error:'Invalid request.'})
     console.error(err.code || err.name)

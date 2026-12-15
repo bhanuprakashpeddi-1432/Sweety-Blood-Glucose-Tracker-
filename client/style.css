@@ -74,3 +74,12 @@ dialog::backdrop{background:#21194866}
  header b{max-width:90px;overflow:hidden;text-overflow:ellipsis}
  .entry div small{display:block}
 }
+.login a.text{display:flex;justify-content:center;font-size:14px;font-weight:600;text-decoration:none;margin-top:6px}
+.trend{margin:20px 0 0;padding:16px 18px 30px;background:#ffffffad;border-radius:14px}
+.trend figcaption{font-weight:600;font-size:15px}
+.plot{position:relative;margin:18px 8px 0 38px;height:120px}
+.plot svg{position:relative;width:100%;height:100%;overflow:visible;stroke:#694bc7;stroke-width:2;fill:white}
+.plot small{position:absolute;font-size:12px}
+.guide{position:absolute;width:100%;border-top:1px dashed #d4d0eb}
+.guide small{right:calc(100% + 10px);transform:translateY(-55%)}
+.tick{top:calc(100% + 5px);transform:translateX(-50%)}

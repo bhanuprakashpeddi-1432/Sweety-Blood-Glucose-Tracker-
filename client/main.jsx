@@ -2,6 +2,7 @@ import React, {useEffect, useState, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Droplet, LogOut, Pencil, Trash2, Plus, Sunrise, Coffee, Sun, Moon, Activity, ArrowUpRight, ArrowDownRight, ListChecks} from 'lucide-react'
 import {slots} from './slots'
+import {Trend} from './Trend'
 import './style.css'
 
 async function api(path,method='GET',body) {
@@ -15,7 +16,7 @@ async function api(path,method='GET',body) {
 }
 const logo = <strong className="brand"><Droplet fill="currentColor"/>Sweety</strong>
 function Login({onLogin}) {
-  const [signup,toggle] = useState(false)
+  const signup = location.pathname==='/register'
   const [error,fail] = useState('')
   async function submit(e) {
     e.preventDefault()
@@ -29,7 +30,7 @@ function Login({onLogin}) {
     <label>Email<input required name="email" type="email"/></label>
     <label>Password<input required name="password" type="password" minLength="8" placeholder="At least 8 characters"/></label>
     <p role="alert">{error}</p><button>{signup?'Create account':'Sign in'}</button>
-    <button type="button" className="text" onClick={()=>{toggle(!signup);fail('')}}>{signup?'Have an account? Sign in':'New to Sweety? Sign up'}</button>
+    <a className="text" href={signup?'/login':'/register'}>{signup?'Have an account? Sign in':'New to Sweety? Sign up'}</a>
   </form></main>
 }
 function Editor({item,close,refresh}) {
@@ -94,6 +95,7 @@ function Dashboard({user,logout}) {
         {r.count ? <div className="stats">{[['Average',r.average,Activity],['Highest',r.high,ArrowUpRight],['Lowest',r.low,ArrowDownRight],['Readings',r.count,ListChecks]].map(([label,value,Icon],i)=>
           <article key={label}><span><Icon/>{label}</span><strong>{value}</strong>{i<3 && <small>mg/dl</small>}</article>)}</div>
           : <p className="empty">No readings for this period yet.</p>}
+        {tab>0 && r.count>0 && <Trend report={r}/>}
       </section>
       <section className="log"><div className="row"><div><h2>Daily readings</h2><small>{format(day)} · {readings.length} of 4 logged</small></div>
         <button disabled={free<0} onClick={()=>edit({day,slot:free})}><Plus/>{free<0?'Day complete':'Add reading'}</button></div>
@@ -115,6 +117,11 @@ function Dashboard({user,logout}) {
 function App(){
   const [user,setUser] = useState()
   useEffect(()=>{api('me').then(setUser).catch(()=>setUser(null))},[])
+  useEffect(()=>{
+    if (user===undefined) return
+    const route = user ? '/dashboard' : location.pathname==='/register' ? '/register' : '/login'
+    if (location.pathname!==route) history.replaceState(null,'',route)
+  },[user])
   if (user===undefined) return null
   return user ? <Dashboard user={user} logout={async()=>{await api('logout','POST');setUser(null)}}/> : <Login onLogin={setUser}/>
 }

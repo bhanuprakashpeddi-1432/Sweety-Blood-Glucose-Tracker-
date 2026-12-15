@@ -16,7 +16,13 @@ test('Sweety API',async t=>{
   const report = path+'?date='+reading.day
   await t.test('private sessions and hashed passwords',async()=>{
     await a.get(path).expect(401)
-    await a.post('/api/register').send(credentials).expect(200)
+    await a.get(path).set('Cookie','session=invalid').expect(401)
+    await a.post(path).send(reading).expect(401)
+    await a.put(path+'/1').send(reading).expect(401)
+    await a.delete(path+'/1').expect(401)
+    const session = await a.post('/api/register').send(credentials).expect(200)
+    assert.match(session.headers['set-cookie'][0],/HttpOnly.*SameSite=Strict/)
+    await a.get(path).expect('Cache-Control','no-store')
     assert.match((await db.user.findFirstOrThrow()).passwordHash,/^\$2/)
     await a.post('/api/logout').expect(200)
     await a.post('/api/login').send({...credentials,password:'badpassword'}).expect(401)
@@ -24,6 +30,9 @@ test('Sweety API',async t=>{
     await b.post('/api/register').send({...credentials,email:'b@example.org'}).expect(200)
   })
   await t.test('invalid inputs',async()=>{
+    await a.post(path).send({day:reading.day,slot:0}).expect(400,{error:'Please enter a glucose value.'})
+    await a.get(path+'?date=2024-02-30').expect(400)
+    await a.get(path+'?date=2999-01-01').expect(400)
     for (const value of [null,39,601,41.1,'50']) await add({value}).expect(400)
     for (const day of ['2999-01-01','2024-02-31','']) await add({day}).expect(400)
     await add({slot:4}).expect(400)
@@ -46,6 +55,32 @@ test('Sweety API',async t=>{
     assert.equal(reports[1].low,40)
     assert.equal(reports[0].high,102)
     assert.equal(reports[2].from,'2023-12-01')
+  })
+  await t.test('another account sees empty summaries and can use the same slot',async()=>{
+    const {reports} = (await b.get(report).expect(200)).body
+    assert.equal(reports.length,3)
+    for (const r of reports) {
+      assert.deepEqual(r.trend,[])
+      assert.deepEqual([r.count,r.low,r.high,r.average],[0,null,null,null])
+    }
+    await b.post(path).send({...reading,value:500}).expect(201)
+    const own = (await a.get(report).expect(200)).body
+    assert.deepEqual(own.readings.map(r=>[r.slot,r.value]),[[0,101],[1,102]])
+    assert.equal(own.reports[1].high,102)
+    assert.deepEqual(own.reports[1].trend.at(-1),{day:reading.day,average:'101.5'})
+  })
+  await t.test('edits reject invalid values and occupied slots without changing the reading',async()=>{
+    await a.put(path+'/'+id).send({...reading,value:601}).expect(400)
+    await a.put(path+'/'+id).send({...reading,slot:1}).expect(409)
+    assert.equal((await a.get(report)).body.readings[0].value,101)
+  })
+  await t.test('previous month includes leap day and excludes adjacent dates',async()=>{
+    await add({day:'2024-02-01',value:91}).expect(201)
+    await add({day:'2024-02-29',value:112}).expect(201)
+    await add({day:'2024-03-01',value:500}).expect(201)
+    const {reports} = (await a.get(path+'?date=2024-03-01').expect(200)).body
+    assert.deepEqual(reports[2],{from:'2024-02-01',to:'2024-02-29',count:2,low:91,high:112,average:'101.5',
+      trend:[{day:'2024-02-01',average:'91.0'},{day:'2024-02-29',average:'112.0'}]})
   })
   await t.test('four slots and deletion',async()=>{
     await add({slot:2}).expect(201)
