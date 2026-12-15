@@ -27,5 +27,15 @@ export function Trend({report}) {
       </svg>
       {ticks.map(n=><small className="tick" key={n} style={{left:x(n)+'%'}}>{n}</small>)}
     </div>
+    <details>
+      <summary>View daily values</summary>
+      <table>
+        <thead><tr><th>Date</th><th>Average (mg/dl)</th></tr></thead>
+        <tbody>{points.map(({day,average})=><tr key={day}>
+          <th scope="row">{new Date(day+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</th>
+          <td>{average}</td>
+        </tr>)}</tbody>
+      </table>
+    </details>
   </figure>
 }
