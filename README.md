@@ -5,7 +5,18 @@ A React glucose log with an Express API and PostgreSQL. Record up to four readin
 
 [Mobile screenshot](screenshots/mobile.png) · [Assignment and implementation plan](CHALLENGE.md)
 
-## Quick start
+## Docker Compose
+
+Run these commands in the project root with Docker running. Compose starts a separate PostgreSQL 16 database and applies the Prisma migration before serving the app.
+
+```sh
+docker compose up --build -d
+docker compose exec app npm run seed
+```
+
+Open http://127.0.0.1:3001/login with the demo credentials below. If the app is still migrating, check `docker compose logs app` and retry the seed once startup completes. Use `docker compose down` to stop the stack and keep the named database volume. The database has no published host port. The default database password is for local demos only. Set COMPOSE_DB_PASSWORD to a random alphanumeric value before first startup to override it. Compose generates a fresh app session key at each startup.
+
+## Quick start without Docker
 Use Node.js 22.18 or newer with npm. Run from the project root.
 
 ```sh
@@ -36,9 +47,15 @@ Installation runs `prisma generate`. Deploy applies committed migrations to an e
 ## Client and server
 `npm run build` compiles client/ into dist/ with Vite. `npm start` serves the compiled UI and /api from Express on loopback. `npm run dev` does both. Rebuild after changing client code. Restart after changing server code. Production mode (NODE_ENV=production) requires HTTPS for session cookies.
 
+## Using Sweety
+
+Create an account at /register or sign in at /login. The protected /dashboard restores your session on reload. Select a date to review or edit the four slots. Month-to-date and previous-month charts plot daily averages in mg/dl by day of month. Missing days break the line.
+
+![Monthly chart](screenshots/monthly.png)
+
 ## Tests
 - `npm test` runs Node and Supertest against isolated in-memory PostgreSQL. Covers auth, ownership, invalid input, limits, edits, deletes and report boundaries.
-- `npm run build` then `node smoke.mjs` uses installed Google Chrome through Playwright. It starts a temporary isolated server, exercises the UI and refreshes both screenshots.
+- `npm run build` then `node smoke.mjs` uses installed Google Chrome through Playwright. It starts a temporary isolated server, exercises the UI and refreshes the dashboard, mobile and monthly screenshots.
 
 ## Notes
 - Dates follow the server's Asia/Kolkata timezone by default. The previous month is relative to the selected day. The daily list stays on that day across report tabs.

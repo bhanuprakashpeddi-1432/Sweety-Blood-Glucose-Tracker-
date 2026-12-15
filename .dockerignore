@@ -1,0 +1,12 @@
+**
+!package*.json
+!prisma.config.ts
+!prisma/
+!prisma/**
+!client/
+!client/**
+!api.mjs
+!auth.mjs
+!db.mjs
+!server.mjs
+!seed.mjs

@@ -1,0 +1,28 @@
+name: sweety
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sweety
+      POSTGRES_DB: sweety
+      POSTGRES_PASSWORD: ${COMPOSE_DB_PASSWORD:-local_sweety_demo}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sweety -d sweety"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://sweety:${COMPOSE_DB_PASSWORD:-local_sweety_demo}@db:5432/sweety
+      TZ: ${TZ:-Asia/Kolkata}
+    ports:
+      - "127.0.0.1:${COMPOSE_APP_PORT:-3001}:3000"
+volumes:
+  pgdata:

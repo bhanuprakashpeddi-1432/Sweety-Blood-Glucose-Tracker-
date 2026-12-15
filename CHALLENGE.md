@@ -1,6 +1,27 @@
 # Sweety – Blood Glucose Tracker
 Received 15 December 2026. Three days, estimated 10–15 hours. Fresher assignment. Prioritize working features, clean code, validation and meaningful tests. Document assumptions in README.
 
+## Verified implementation checklist
+
+- [x] Implement validation and ownership checks
+- [x] Implement report APIs
+- [x] Create React application and routing
+- [x] Build login and registration pages
+- [x] Implement authentication state
+- [x] Build dashboard and reading form
+- [x] Implement edit and delete functionality
+- [x] Build reports and empty states
+- [x] Write backend integration tests
+- [x] Verify authentication, ownership and input validation in integration tests
+- [x] Create demo user seed script
+- [x] Add Docker Compose
+- [x] Add monthly chart
+- [x] Complete README and environment examples
+- [x] Capture screenshots
+- [x] Verify public GitHub repository
+
+`GET /api/readings?date=YYYY-MM-DD` returns the signed-in user's daily readings and three summaries in order (daily, month-to-date, previous month). Run `npm test` to verify both checklist items.
+
 ## Implementation plan and acceptance criteria
 1. Set up Node.js, Express, PostgreSQL and React. Register by name, email and password. Hash with bcrypt. Log in and isolate each user's data.
 2. Add, view, edit and delete dated readings in mg/dl. Show clear errors for missing values, non-integers, values outside 40–600, future dates, duplicate daily slots and attempts beyond four per day. Slots are Morning (fasting), After breakfast, After lunch and After dinner.
