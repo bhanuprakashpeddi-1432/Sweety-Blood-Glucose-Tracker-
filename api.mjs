@@ -63,6 +63,26 @@ export function createApp(db) {
   api.get('/readings',async (req,res)=>{
     const day = req.query.date ?? today()
     if (dateError(day)) return res.status(400).json({error:dateError(day)})
+    if (req.query.page !== undefined || req.query.limit !== undefined) {
+      const {page='1',limit='20'} = req.query
+      const positive = n=>typeof n==='string' && /^[1-9]\d*$/.test(n)
+      if (!positive(page) || !positive(limit) || Number(limit)>100 || (page-1)*limit>2147483647)
+        return res.status(400).json({error:'Use a positive page number and a limit from 1 to 100.'})
+      const where = {userId:req.user.id}
+      if (req.query.date) where.day = new Date(day)
+      const [total,records] = await db.$transaction([
+        db.reading.count({where}),
+        db.reading.findMany({
+          where,skip:(page-1)*limit,take:Number(limit),
+          orderBy:[{day:'desc'},{slot:'desc'}],
+          select:{id:true,day:true,slot:true,value:true}
+        })
+      ])
+      return res.json({
+        page:Number(page),limit:Number(limit),total,totalPages:Math.ceil(total/limit),
+        readings:records.map(row=>({...row,day:row.day.toISOString().slice(0,10)}))
+      })
+    }
     const first = day.slice(0,8)+'01'
     const previous = new Date(first)
     previous.setUTCDate(0)

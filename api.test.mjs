@@ -89,4 +89,16 @@ test('Sweety API',async t=>{
     await a.delete(path+'/'+id).expect(200)
     assert.equal((await a.get(report)).body.readings.length,3)
   })
+  await t.test('history is newest first, scoped to the user and optionally filtered by day',async()=>{
+    const first = (await a.get(path+'?page=1&limit=2').expect(200)).body
+    assert.deepEqual(first.readings.map(r=>r.day),['2024-03-01','2024-02-29'])
+    const second = (await a.get(report+'&page=2&limit=2').expect(200)).body
+    assert.equal(second.total,3)
+    assert.equal(second.totalPages,2)
+    assert.deepEqual(second.readings.map(r=>r.slot),[1])
+    assert.equal((await b.get(path+'?page=1')).body.total,1)
+    assert.deepEqual((await a.get(path+'?page=99')).body.readings,[])
+    for (const q of ['page=0','page=-2','limit=101','limit=1.5','page=1&page=2'])
+      await a.get(path+'?'+q).expect(400)
+  })
 })
