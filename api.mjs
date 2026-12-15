@@ -1,3 +1,4 @@
+import { cachedReport } from './cache.mjs'
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import { resolve } from 'node:path'
@@ -12,7 +13,7 @@ function dateError(day) {
   if (day > today()) return 'Date cannot be in the future.'
 }
 
-export function createApp(db) {
+export function createApp(db,cache=null) {
   const app = express()
   const api = express.Router()
   app.use('/api',(_req,res,next)=>{
@@ -83,36 +84,8 @@ export function createApp(db) {
         readings:records.map(row=>({...row,day:row.day.toISOString().slice(0,10)}))
       })
     }
-    const first = day.slice(0,8)+'01'
-    const previous = new Date(first)
-    previous.setUTCDate(0)
-    const end = previous.toISOString().slice(0,10)
-    const start = end.slice(0,8)+'01'
-    const records = await db.reading.findMany({
-      where:{userId:req.user.id,day:{gte:new Date(start),lte:new Date(day)}},
-      orderBy:[{day:'asc'},{slot:'asc'}],
-      select:{id:true,day:true,slot:true,value:true}
-    })
-    const rows = records.map(row=>({...row,day:row.day.toISOString().slice(0,10)}))
-    function summary(from,to) {
-      const values = rows.filter(r=>r.day>=from && r.day<=to).map(r=>r.value)
-      const count = values.length
-      const daily = new Map()
-      for (const row of rows) {
-        if (row.day < from || row.day > to) continue
-        const bucket = daily.get(row.day) ?? []
-        bucket.push(row.value)
-        daily.set(row.day,bucket)
-      }
-      const trend = Array.from(daily,([day,items])=>({
-        day, average:(items.reduce((a,b)=>a+b,0)/items.length).toFixed(1)
-      }))
-      return {from,to,count,trend,high:count ? Math.max(...values) : null,
-        low:count ? Math.min(...values) : null,
-        average:count ? (values.reduce((a,b)=>a+b,0)/count).toFixed(1) : null}
-    }
-    res.json({day,today:today(),readings:rows.filter(r=>r.day===day),
-      reports:[summary(day,day),summary(first,day),summary(start,end)]})
+    const report = await cachedReport(cache,req.user,day,()=>buildReport(db,req.user.id,day))
+    res.json({...report,today:today()})
   })
   app.use(express.static('dist'))
   app.get(['/login','/register','/dashboard'],(_,res)=>res.sendFile(resolve('dist/index.html')))
@@ -122,4 +95,37 @@ export function createApp(db) {
     res.status(500).json({error:'Unable to complete the request.'})
   })
   return app
+}
+
+async function buildReport(db,userId,day) {
+  const first = day.slice(0,8)+'01'
+  const previous = new Date(first)
+  previous.setUTCDate(0)
+  const end = previous.toISOString().slice(0,10)
+  const start = end.slice(0,8)+'01'
+  const records = await db.reading.findMany({
+    where:{userId,day:{gte:new Date(start),lte:new Date(day)}},
+    orderBy:[{day:'asc'},{slot:'asc'}],
+    select:{id:true,day:true,slot:true,value:true}
+  })
+  const rows = records.map(row=>({...row,day:row.day.toISOString().slice(0,10)}))
+  function summary(from,to) {
+    const values = rows.filter(r=>r.day>=from && r.day<=to).map(r=>r.value)
+    const count = values.length
+    const daily = new Map()
+    for (const row of rows) {
+      if (row.day < from || row.day > to) continue
+      const bucket = daily.get(row.day) ?? []
+      bucket.push(row.value)
+      daily.set(row.day,bucket)
+    }
+    const trend = Array.from(daily,([day,items])=>({
+      day, average:(items.reduce((a,b)=>a+b,0)/items.length).toFixed(1)
+    }))
+    return {from,to,count,trend,high:count ? Math.max(...values) : null,
+      low:count ? Math.min(...values) : null,
+      average:count ? (values.reduce((a,b)=>a+b,0)/count).toFixed(1) : null}
+  }
+  return {day,readings:rows.filter(r=>r.day===day),
+    reports:[summary(day,day),summary(first,day),summary(start,end)]}
 }

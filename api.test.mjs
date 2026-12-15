@@ -3,11 +3,29 @@ import assert from 'node:assert/strict'
 import request from 'supertest'
 import {connect} from './db.mjs'
 import {createApp} from './api.mjs'
+import {reportCache} from './cache.mjs'
+import {once} from 'node:events'
 
 test('Sweety API',async t=>{
   const db = await connect(true)
   t.after(()=>db.close())
-  const app = createApp(db)
+  const redis = reportCache(process.env.TEST_REDIS_URL)
+  if (redis) {
+    t.after(()=>redis.disconnect())
+    await once(redis,'ready',{signal:AbortSignal.timeout(5000)})
+  }
+  const store = redis || new Map()
+  let hits = 0
+  const cache = {
+    status:'ready',
+    async get(key) {
+      const value = await store.get(key)
+      if (value) hits++
+      return value
+    },
+    set:(...args)=>store.set(...args)
+  }
+  const app = createApp(db,cache)
   const a = request.agent(app), b = request.agent(app)
   const credentials = {name:'Test',email:'a@example.org',password:'testpassword'}
   const path = '/api/readings'
@@ -38,6 +56,22 @@ test('Sweety API',async t=>{
     await add({slot:4}).expect(400)
   })
   const {body:{id}} = await add({}).expect(201)
+  await t.test('cached reports refresh on create, move and delete, including offline writes',async()=>{
+    const view = async()=> (await a.get(report).expect(200)).body.reports[0].count
+    assert.equal(await view(),1)
+    const before = hits
+    assert.equal(await view(),1)
+    assert.equal(hits,before+1)
+    const extra = (await add({slot:3}).expect(201)).body.id
+    assert.equal(await view(),2)
+    cache.status = 'offline'
+    await a.put(path+'/'+extra).send({...reading,day:'2024-01-14'}).expect(200)
+    cache.status = 'ready'
+    assert.equal(await view(),1)
+    assert.equal((await a.get(report)).body.reports[1].count,2)
+    await a.delete(path+'/'+extra).expect(200)
+    assert.equal((await a.get(report)).body.reports[1].count,1)
+  })
   await t.test('ownership and updates',async()=>{
     assert.equal((await b.get(report)).body.readings.length,0)
     await b.put(path+'/'+id).send(reading).expect(404)

@@ -34,10 +34,10 @@ export function auth(api, db) {
   api.use(async (req,res,next)=>{
     let id
     try { id = jwt.verify(req.cookies.session,secret).id } catch {}
-    const user = id && await db.user.findUnique({where:{id},select:{id:true,name:true}})
+    const user = id && await db.user.findUnique({where:{id},select:{id:true,name:true,reportVersion:true}})
     if (!user) return res.status(401).json({error:'Please sign in again.'})
     req.user = user
     next()
   })
-  api.get('/me',(req,res)=>res.json(req.user))
+  api.get('/me',(req,res)=>res.json({id:req.user.id,name:req.user.name}))
 }

@@ -12,6 +12,7 @@ model User {
   email        String    @unique
   passwordHash String    @map("password_hash")
   readings     Reading[]
+  reportVersion String @default(dbgenerated("gen_random_uuid()")) @map("report_version") @db.Uuid
 
   @@map("users")
 }
