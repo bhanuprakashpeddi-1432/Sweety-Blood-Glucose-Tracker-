@@ -17,7 +17,7 @@ test('Sweety API',async t=>{
   await t.test('private sessions and hashed passwords',async()=>{
     await a.get(path).expect(401)
     await a.post('/api/register').send(credentials).expect(200)
-    assert.match((await db.query('SELECT password_hash FROM users')).rows[0].password_hash,/^\$2/)
+    assert.match((await db.user.findFirstOrThrow()).passwordHash,/^\$2/)
     await a.post('/api/logout').expect(200)
     await a.post('/api/login').send({...credentials,password:'badpassword'}).expect(401)
     await a.post('/api/login').send(credentials).expect(200)

@@ -30,18 +30,21 @@ export function createApp(db) {
     if (value == null || value === '') return invalid('Please enter a glucose value.')
     if (!Number.isInteger(value) || value<40 || value>600)
       return invalid('Enter a whole number between 40 and 600 mg/dl.')
-    const args = [req.user.id, day, slot, value]
-    const id = req.params.id
+    const userId = req.user.id
+    const id = Number(req.params.id)
+    const data = {day:new Date(day),slot,value}
     try {
+      const select = {id:true}
       const result = id
-        ? await db.query('UPDATE readings SET day=$2,slot=$3,value=$4 WHERE user_id=$1 AND id=$5 RETURNING id',[...args,id])
-        : await db.query('INSERT INTO readings(user_id,day,slot,value) VALUES ($1,$2,$3,$4) RETURNING id',args)
-      if (!result.rows.length) return res.status(404).json({error:'Reading not found.'})
-      res.status(id ? 200 : 201).json(result.rows[0])
+        ? await db.reading.update({where:{id,userId},data,select})
+        : await db.reading.create({data:{...data,userId},select})
+      res.status(id ? 200 : 201).json(result)
     } catch (err) {
-      if (err.code !== '23505') throw err
-      const existing = await db.query('SELECT id FROM readings WHERE user_id=$1 AND day=$2',[req.user.id,day])
-      const full = existing.rows.filter(row=>row.id!==Number(id)).length===4
+      if (err.code === 'P2025') return res.status(404).json({error:'Reading not found.'})
+      if (err.code !== 'P2002') throw err
+      const full = await db.reading.count({
+        where:{userId, day:data.day, ...(id ? {id:{not:id}} : {})}
+      }) === 4
       res.status(409).json({error:full ? 'You can add only 4 readings per day.' :
         'You already have a reading for '+slots[slot]+' on this date.'})
     }
@@ -49,8 +52,8 @@ export function createApp(db) {
   api.post('/readings',save)
   api.put('/readings/:id',save)
   api.delete('/readings/:id',async (req,res)=>{
-    const {rows} = await db.query('DELETE FROM readings WHERE user_id=$1 AND id=$2 RETURNING id',[req.user.id,req.params.id])
-    if (!rows.length) return res.status(404).json({error:'Reading not found.'})
+    const {count} = await db.reading.deleteMany({where:{userId:req.user.id,id:Number(req.params.id)}})
+    if (!count) return res.status(404).json({error:'Reading not found.'})
     res.json({})
   })
   api.get('/readings',async (req,res)=>{
@@ -61,10 +64,12 @@ export function createApp(db) {
     previous.setUTCDate(0)
     const end = previous.toISOString().slice(0,10)
     const start = end.slice(0,8)+'01'
-    const {rows} = await db.query(`
-      SELECT id, to_char(day,'YYYY-MM-DD') AS day, slot, value
-      FROM readings WHERE user_id=$1 AND day BETWEEN $2 AND $3 ORDER BY day, slot
-    `,[req.user.id,start,day])
+    const records = await db.reading.findMany({
+      where:{userId:req.user.id,day:{gte:new Date(start),lte:new Date(day)}},
+      orderBy:[{day:'asc'},{slot:'asc'}],
+      select:{id:true,day:true,slot:true,value:true}
+    })
+    const rows = records.map(row=>({...row,day:row.day.toISOString().slice(0,10)}))
     function summary(from,to) {
       const values = rows.filter(r=>r.day>=from && r.day<=to).map(r=>r.value)
       const count = values.length

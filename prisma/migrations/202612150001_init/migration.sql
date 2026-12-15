@@ -1,10 +1,10 @@
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE users (
   id serial PRIMARY KEY,
   name text NOT NULL,
   email text UNIQUE NOT NULL,
   password_hash text NOT NULL
 );
-CREATE TABLE IF NOT EXISTS readings (
+CREATE TABLE readings (
   id serial PRIMARY KEY,
   user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   day date NOT NULL,

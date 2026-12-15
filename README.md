@@ -16,13 +16,22 @@ npm run dev
 
 Open http://127.0.0.1:3000 and sign in with **demo@example.com** and **SweetyDemo26**, or create an account. Seed only a local demo database. The seed creates 42 days of synthetic data and skips an existing demo email.
 
-The default database is embedded PostgreSQL via PGlite in .data/. Stop the server before running the seed again because this directory supports one process at a time. The schema is applied on connection.
+With DATABASE_URL unset, Prisma uses embedded PostgreSQL via PGlite in .data/. Stop the server before running the seed again because this directory supports one process at a time. Switching database connections does not transfer records.
 
-## Standalone PostgreSQL
+## PostgreSQL with Prisma
 1. Create a database with `createdb sweety` using a PostgreSQL account that can create databases, or use an existing empty database.
 2. Copy .env.example to .env. Set DATABASE_URL to `postgresql://USER:PASSWORD@localhost:5432/sweety`. The connecting role needs permission to create tables in the active schema.
 3. Set JWT_SECRET to a private random string to keep sessions valid across restarts. Generate one with `node -p "require('crypto').randomBytes(32).toString('hex')"`. If omitted, the server generates an ephemeral key.
-4. Optionally adjust PORT and TZ. Run the seed and start commands above.
+4. Optionally adjust PORT and TZ. With PostgreSQL running, execute the following commands from the project root.
+
+```sh
+npm ci
+npm run db:deploy
+npm run seed
+npm run dev
+```
+
+Installation runs `prisma generate`. Deploy applies committed migrations to an empty or Prisma-managed database. Baseline existing non-Prisma schemas before deploying. Use `npm run db:studio` to inspect the local database. After changing prisma/schema.prisma, run `npx prisma migrate dev --name change_name` in a development database with shadow database access, then `npx prisma generate`. Keep .env private.
 
 ## Client and server
 `npm run build` compiles client/ into dist/ with Vite. `npm start` serves the compiled UI and /api from Express on loopback. `npm run dev` does both. Rebuild after changing client code. Restart after changing server code. Production mode (NODE_ENV=production) requires HTTPS for session cookies.

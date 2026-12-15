@@ -7,7 +7,10 @@
     "build": "vite build client --outDir ../dist --emptyOutDir",
     "start": "node server.mjs",
     "seed": "node seed.mjs",
-    "dev": "npm run build && npm start"
+    "dev": "npm run build && npm start",
+    "postinstall": "prisma generate",
+    "db:deploy": "prisma migrate deploy",
+    "db:studio": "prisma studio"
   },
   "keywords": [],
   "author": "",
@@ -15,6 +18,8 @@
   "type": "module",
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",
@@ -22,10 +27,14 @@
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.92.0",
     "pg": "^8.23.1",
+    "pglite-prisma-adapter": "^0.7.2",
     "playwright": "^1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "supertest": "^7.3.2",
     "vite": "^7.3.8"
+  },
+  "devDependencies": {
+    "prisma": "^7.10.1"
   }
 }
