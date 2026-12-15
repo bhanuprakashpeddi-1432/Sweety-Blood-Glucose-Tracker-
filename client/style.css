@@ -148,3 +148,9 @@ dialog .row { margin-top:25px }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition:none!important; animation:none!important }
 }
+.doctor .log { padding-bottom:24px }
+.doctor table { margin-top:24px; font-size:15px }
+.doctor th,.doctor td { padding:14px 0 }
+.doctor .log label { margin:0 0 18px }
+.doctor .dates { justify-content:flex-start }
+.doctor .heading p { margin-top:8px }

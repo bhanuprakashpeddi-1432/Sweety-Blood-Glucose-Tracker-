@@ -48,7 +48,8 @@ test('Sweety API',async t=>{
     await a.post('/api/logout').expect(200)
     await a.post('/api/login').send({...credentials,password:'badpassword'}).expect(401)
     await a.post('/api/login').send(credentials).expect(200)
-    await b.post('/api/register').send({...credentials,email:'b@example.org'}).expect(200)
+    const registration = await b.post('/api/register').send({...credentials,email:'b@example.org',role:'doctor'}).expect(200)
+    assert.equal(registration.body.role,'patient')
   })
   await t.test('invalid inputs',async()=>{
     await a.post(path).send({day:reading.day,slot:0}).expect(400,{error:'Please enter a glucose value.'})
@@ -157,5 +158,30 @@ test('Sweety API',async t=>{
       } finally { await jobs.close() }
     } else await logReminders(db,today(),log)
     assert.deepEqual(logs,[{userId:(await b.get('/api/me')).body.id,day:today()}])
+  })
+  await t.test('only assigned doctors can read reports and revocation takes effect before cache lookup',async()=>{
+    const doctor = request.agent(app)
+    const user = await db.user.findUnique({where:{email:credentials.email}})
+    const other = (await b.get('/api/me')).body.id
+    const email = 'doctor@example.org'
+    const account = await db.user.create({data:{
+      email,name:'Doctor',passwordHash:user.passwordHash,role:'doctor',
+      patients:{create:{patientId:user.id}}
+    }})
+    await doctor.post('/api/login').send({email,password:credentials.password}).expect(200)
+    const route = '/api/patients/'+user.id+'/reports?date='+reading.day
+    await a.get('/api/patients').expect(403)
+    await b.get(route).expect(403)
+    await doctor.get('/api/patients').expect(200,{patients:[{id:user.id,name:user.name}]})
+    await doctor.get('/api/patients/'+other+'/reports').expect(404)
+    const own = (await a.get(report)).body
+    await doctor.get(route).expect(200,own)
+    await doctor.post(path).send(reading).expect(403)
+    await doctor.put(path+'/'+own.readings[0].id).send(reading).expect(403)
+    await doctor.delete(path+'/'+own.readings[0].id).expect(403)
+    await db.assignment.deleteMany({where:{doctorId:account.id}})
+    await doctor.get(route).expect(404)
+    await doctor.get('/api/patients').expect(200,{patients:[]})
+    assert.equal(await logReminders(db,today(),()=>{}),1)
   })
 })

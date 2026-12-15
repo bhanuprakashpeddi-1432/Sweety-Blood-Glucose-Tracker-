@@ -28,16 +28,16 @@ export function auth(api, db) {
       if (!user || !await bcrypt.compare(password,user.passwordHash))
         return res.status(401).json({error:'Incorrect email or password.'})
     }
-    res.cookie('session',jwt.sign({id:user.id},secret,{expiresIn:'1d'}),options).json({name:user.name})
+    res.cookie('session',jwt.sign({id:user.id},secret,{expiresIn:'1d'}),options).json({name:user.name,role:user.role})
   })
   api.post('/logout',(_,res)=>res.clearCookie('session',options).json({}))
   api.use(async (req,res,next)=>{
     let id
     try { id = jwt.verify(req.cookies.session,secret).id } catch {}
-    const user = id && await db.user.findUnique({where:{id},select:{id:true,name:true,reportVersion:true}})
+    const user = id && await db.user.findUnique({where:{id},select:{id:true,name:true,role:true,reportVersion:true}})
     if (!user) return res.status(401).json({error:'Please sign in again.'})
     req.user = user
     next()
   })
-  api.get('/me',(req,res)=>res.json({id:req.user.id,name:req.user.name}))
+  api.get('/me',(req,res)=>res.json({id:req.user.id,name:req.user.name,role:req.user.role}))
 }

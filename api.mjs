@@ -21,6 +21,34 @@ export function createApp(db,cache=null) {
     next()
   },express.json(),cookieParser(),api)
   auth(api,db)
+  api.use('/readings',(req,res,next)=>{
+    if (req.user.role !== 'patient') return res.status(403).json({error:'Patient account required.'})
+    next()
+  })
+  api.use('/patients',(req,res,next)=>{
+    if (req.user.role !== 'doctor') return res.status(403).json({error:'Doctor account required.'})
+    next()
+  })
+  const assignedTo = doctorId=>({role:'patient',doctors:{some:{doctorId}}})
+  api.get('/patients',async (req,res)=>{
+    const patients = await db.user.findMany({
+      where:assignedTo(req.user.id),select:{id:true,name:true},orderBy:[{name:'asc'},{id:'asc'}]
+    })
+    res.json({patients})
+  })
+  api.get('/patients/:patientId/reports',async (req,res)=>{
+    const id = req.params.patientId
+    if (!/^[1-9]\d*$/.test(id) || Number(id)>2147483647)
+      return res.status(400).json({error:'Invalid patient ID.'})
+    const patient = await db.user.findFirst({
+      where:{id:Number(id),...assignedTo(req.user.id)},select:{id:true,reportVersion:true}
+    })
+    if (!patient) return res.status(404).json({error:'Assigned patient not found.'})
+    const day = req.query.date ?? today()
+    if (dateError(day)) return res.status(400).json({error:dateError(day)})
+    const report = await cachedReport(cache,patient,day,()=>buildReport(db,patient.id,day))
+    res.json({...report,today:today()})
+  })
   api.param('id',(req,res,next,id)=>{
     if (!/^[1-9]\d*$/.test(id) || Number(id)>2147483647)
       return res.status(400).json({error:'Invalid reading ID.'})

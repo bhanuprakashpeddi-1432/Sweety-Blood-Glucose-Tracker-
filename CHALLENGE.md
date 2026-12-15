@@ -16,6 +16,11 @@ Received 15 December 2026. Three days, estimated 10–15 hours. Fresher assignme
 - [x] Create demo user seed script
 - [x] Add Docker Compose
 - [x] Add monthly chart
+- [x] Test the reading form with React Testing Library
+- [x] Paginate reading history
+- [x] Cache reports in Redis and invalidate them on changes
+- [x] Log daily reminders through BullMQ
+- [x] Provide read-only reports for doctors with assigned patients
 - [x] Complete README and environment examples
 - [x] Capture screenshots
 - [x] Verify public GitHub repository

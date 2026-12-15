@@ -88,6 +88,26 @@ try {
   await capture('monthly')
   await page.locator('summary').click()
   assert.equal(await page.locator('tbody tr').count(),samples.length)
+  await db.user.create({data:{
+    name:'Dr Rao',email:'doctor@example.org',role:'doctor',passwordHash:user.passwordHash,
+    patients:{create:{patientId:user.id}}
+  }})
+  await click('Sign out')
+  await fill('email','doctor@example.org')
+  await fill('password','Example26')
+  await click('Sign in')
+  await visible('Patient reports')
+  await visible('135')
+  assert.equal(await page.getByRole('button',{name:/Add reading|Edit |Delete /}).count(),0)
+  await page.getByLabel('Report date').fill('2024-10-15')
+  await visible('109')
+  await click('Month to date')
+  await page.locator('.trend circle').nth(14).waitFor()
+  await capture('doctor')
+  await page.setViewportSize({width:360,height:800})
+  await click('Previous month')
+  await visible('No readings for this period yet.')
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   assert.deepEqual(errors,[])
   console.log('Browser smoke test passed')
 } finally {

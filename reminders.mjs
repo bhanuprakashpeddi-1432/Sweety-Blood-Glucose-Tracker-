@@ -4,6 +4,7 @@ import {today} from './db.mjs'
 
 export async function logReminders(db, day=today(), log=console.log) {
   const users = await db.user.findMany({
+    where:{role:'patient'},
     select:{id:true,_count:{select:{readings:{where:{day:new Date(day)}}}}}
   })
   let count = 0

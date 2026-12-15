@@ -7,6 +7,7 @@ import './style.css'
 
 import {api} from './api'
 import {Editor} from './Editor'
+import {Doctor} from './Doctor'
 
 const logo = <strong className="brand"><Droplet aria-hidden="true" fill="currentColor"/>Sweety</strong>
 
@@ -170,6 +171,9 @@ function App(){
     if (location.pathname!==route) history.replaceState(null,'',route)
   },[user])
   if (user===undefined) return <main role="status">Opening journal…</main>
-  return user ? <Dashboard user={user} logout={async()=>{await api('logout','POST');setUser(null)}}/> : <Login onLogin={setUser}/>
+  const logout = async()=>{await api('logout','POST');setUser(null)}
+  if (!user) return <Login onLogin={setUser}/>
+  if (user.role==='doctor') return <Doctor user={user} logout={logout} logo={logo} Report={Report}/>
+  return <Dashboard user={user} logout={logout}/>
 }
 createRoot(document.getElementById('root')).render(<App/>)

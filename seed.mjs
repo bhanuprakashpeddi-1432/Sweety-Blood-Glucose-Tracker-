@@ -22,6 +22,22 @@ try {
       readings:{createMany:{data:readings}}
     }
   })
+  // Never grant a demo doctor access to a pre-existing account.
+  const doctorEmail = 'doctor@example.com'
+  const patientEmail = 'patient@example.com'
+  if (!await db.user.count({where:{email:{in:[doctorEmail,patientEmail]}}})) {
+    const doctorHash = await bcrypt.hash('DoctorDemo26',12)
+    const patientHash = await bcrypt.hash('PatientDemo26',12)
+    await db.$transaction(async tx=>{
+      const patient = await tx.user.create({data:{
+        name:'Asha',email:patientEmail,passwordHash:patientHash,readings:{createMany:{data:readings}}
+      }})
+      await tx.user.create({data:{
+        name:'Dr Rao',role:'doctor',email:doctorEmail,passwordHash:doctorHash,
+        patients:{create:{patientId:patient.id}}
+      }})
+    })
+  }
   console.log('Demo seed complete. Existing accounts are unchanged.')
 } finally {
   if (db.close) await db.close()
