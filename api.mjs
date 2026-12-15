@@ -21,6 +21,15 @@ export function createApp(db,cache=null) {
     next()
   },express.json(),cookieParser(),api)
   auth(api,db)
+  api.get('/me/doctors',async (req,res)=>{
+    if (req.user.role !== 'patient') return res.status(403).json({error:'Patient account required.'})
+    const doctors = await db.user.findMany({
+      where:{role:'doctor',patients:{some:{patientId:req.user.id}}},
+      select:{name:true,email:true},
+      orderBy:[{name:'asc'},{email:'asc'}]
+    })
+    res.json({doctors})
+  })
   api.use('/readings',(req,res,next)=>{
     if (req.user.role !== 'patient') return res.status(403).json({error:'Patient account required.'})
     next()

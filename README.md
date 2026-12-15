@@ -86,6 +86,12 @@ The summary averages all readings in the period. Each chart point represents a s
 
 ![Monthly chart](screenshots/monthly.png)
 
+### My Doctor
+
+Below the daily readings, patients can see each assigned doctor's name, email and read-only access status. If no one is assigned, the journal shows “No doctor assigned yet.” The list refreshes on focus and every minute while the tab is visible.
+
+![Patient journal showing an assigned doctor](screenshots/assigned.png)
+
 ### Doctor access
 
 Doctors choose an assigned patient and can review daily readings, month-to-date and previous-month results without editing entries. Public registration always creates a patient. A trusted database administrator manages doctor roles and assignments through Prisma Studio. Set the designated clinician account's role to `doctor`, then create an Assignment linking that doctor's ID to a patient ID. Delete the assignment to revoke future requests. The API checks the assignment before every cache lookup.
@@ -95,6 +101,7 @@ Doctors choose an assigned patient and can review daily readings, month-to-date 
 ## Bonus APIs and background jobs
 
 - `GET /api/readings?page=1&limit=20` returns the signed-in patient's history ordered by descending day and slot. Supply either parameter to enable pagination. Page numbers start at 1 and limits range from 1 to 100. The response includes `page`, `limit`, `total`, `totalPages` and `readings`. An optional `date=YYYY-MM-DD` restricts history to one day. Omitting both pagination parameters preserves the original journal response.
+- `GET /api/me/doctors` returns only the names and emails of the signed-in patient’s assigned doctors.
 - `GET /api/patients` lists assigned patients for the signed-in doctor. `GET /api/patients/:patientId/reports?date=YYYY-MM-DD` returns the selected patient's readings and three summaries.
 - Compose connects Redis automatically. For standalone development set `REDIS_URL` to a private instance such as `redis://127.0.0.1:6379`. Without it, reports come directly from PostgreSQL and the reminder worker is disabled. Use a separate Redis instance per environment because each worker shares the queue with its own app database.
 - Redis stores reports for up to five minutes. A database trigger rotates the patient's cache version on each insert, update or delete, including during outages. Old keys become unreachable immediately and expire automatically. Keep Redis private because reports contain glucose readings.
@@ -103,7 +110,7 @@ Doctors choose an assigned patient and can review daily readings, month-to-date 
 ## Tests
 - `npm test` runs the API suite and React Testing Library form tests. Run them separately with `npm run test:api` and `npm run test:ui`. The API suite uses isolated in-memory PostgreSQL, an in-memory cache and the reminder function by default.
 - Set `TEST_REDIS_URL` to a dedicated test Redis instance before running `npm test` to exercise Redis and run an immediate BullMQ job in a unique test queue. The suite checks cache hits, offline changes, assignment revocation, pagination, validation and ownership.
-- Run `npm run build` then `node smoke.mjs` with Google Chrome installed. Playwright starts a temporary isolated server, checks the journal and report flows, and refreshes all six screenshots in `screenshots/`.
+- Run `npm run build` then `node smoke.mjs` with Google Chrome installed. Playwright starts a temporary isolated server, checks the journal and report flows, and refreshes all seven screenshots in `screenshots/`.
 
 ## Notes
 - Dates follow the server's Asia/Kolkata timezone by default. The previous month is relative to the selected day. The daily list stays on that day across report tabs.

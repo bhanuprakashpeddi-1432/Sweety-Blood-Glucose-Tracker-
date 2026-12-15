@@ -38,6 +38,7 @@ try {
   await page.waitForURL(base+'/dashboard')
   await page.reload()
   await visible('Add your first reading for this day.')
+  await visible('No doctor assigned yet.')
   for (const value of ['94','128','139','117']) {
     await click('Add reading')
     if (value==='94') {
@@ -92,6 +93,10 @@ try {
     name:'Dr Rao',email:'doctor@example.org',role:'doctor',passwordHash:user.passwordHash,
     patients:{create:{patientId:user.id}}
   }})
+  await page.reload()
+  await visible('Dr Rao')
+  await visible('doctor@example.org')
+  await capture('assigned')
   await click('Sign out')
   await fill('email','doctor@example.org')
   await fill('password','Example26')

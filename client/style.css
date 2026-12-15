@@ -154,3 +154,15 @@ dialog .row { margin-top:25px }
 .doctor .log label { margin:0 0 18px }
 .doctor .dates { justify-content:flex-start }
 .doctor .heading p { margin-top:8px }
+.journal-column { min-width:0; display:grid; gap:18px }
+.care { padding:20px clamp(16px,3vw,30px); background:#eff6f2; border-color:#d9e8e1 }
+.care h2 { display:flex; align-items:center; gap:10px; font-size:23px }
+.care h2 svg { color:var(--teal); width:22px; height:22px }
+.care ul { list-style:none; padding:0; margin:6px 0 0 }
+.care li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; flex-wrap:wrap }
+.care li+li { border-top:1px solid #d5e3dc }
+.care li div { min-width:0; overflow-wrap:anywhere }
+.care small { display:block }
+.care span { display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:600; color:var(--teal) }
+.care p { margin-top:10px }
+.care ul+p { margin-top:0 }

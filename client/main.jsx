@@ -8,6 +8,7 @@ import './style.css'
 import {api} from './api'
 import {Editor} from './Editor'
 import {Doctor} from './Doctor'
+import {MyDoctor} from './MyDoctor'
 
 const logo = <strong className="brand"><Droplet aria-hidden="true" fill="currentColor"/>Sweety</strong>
 
@@ -131,6 +132,7 @@ function Dashboard({user,logout}) {
       </div>
       {problem}
       <div className="spread" aria-busy={busy}>
+        <div className="journal-column">
         <section className="log">
           <div className="row">
             <div><h2>{day===today?'Today’s readings':'Daily readings'}</h2>
@@ -156,6 +158,8 @@ function Dashboard({user,logout}) {
             </div>
           })}
         </section>
+        <MyDoctor/>
+        </div>
         <Report reports={reports} tab={tab} select={select}/>
       </div>
       <div role="status">{(busy || notice) && <span key={busy?'loading':notice} className="toast">{busy?'Updating journal…':notice}</span>}</div>

@@ -169,6 +169,17 @@ test('Sweety API',async t=>{
       patients:{create:{patientId:user.id}}
     }})
     await doctor.post('/api/login').send({email,password:credentials.password}).expect(200)
+    const directory = '/api/me/doctors'
+    await request(app).get(directory).expect(401)
+    await doctor.get(directory).expect(403)
+    await b.get(directory+'?patientId='+user.id).expect(200,{doctors:[]})
+    await a.get(directory).expect(200,{doctors:[{name:'Doctor',email}]})
+    const second = await db.user.create({data:{
+      name:'Avery',email:'avery@example.org',role:'doctor',passwordHash:user.passwordHash,
+      patients:{create:{patientId:user.id}}
+    }})
+    await a.get(directory).expect(200,{doctors:[{name:'Avery',email:second.email},{name:'Doctor',email}]})
+    await db.assignment.deleteMany({where:{doctorId:second.id}})
     const route = '/api/patients/'+user.id+'/reports?date='+reading.day
     await a.get('/api/patients').expect(403)
     await b.get(route).expect(403)
@@ -180,6 +191,7 @@ test('Sweety API',async t=>{
     await doctor.put(path+'/'+own.readings[0].id).send(reading).expect(403)
     await doctor.delete(path+'/'+own.readings[0].id).expect(403)
     await db.assignment.deleteMany({where:{doctorId:account.id}})
+    await a.get(directory).expect(200,{doctors:[]})
     await doctor.get(route).expect(404)
     await doctor.get('/api/patients').expect(200,{patients:[]})
     assert.equal(await logReminders(db,today(),()=>{}),1)
