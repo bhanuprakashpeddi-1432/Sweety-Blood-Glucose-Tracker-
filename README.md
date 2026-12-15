@@ -4,6 +4,8 @@ Sweety is a mobile-first journal for recording up to four glucose readings a day
 
 Built with React, Vite, Express, Prisma and PostgreSQL.
 
+[Download the captioned walkthrough (MP4, 2 min 24 sec)](https://raw.githubusercontent.com/bhanuprakashpeddi-1432/Sweety-Blood-Glucose-Tracker-/main/Sweety-Walkthrough.mp4)
+
 ![Desktop dashboard](screenshots/dashboard.png)
 
 [Quick start](#quick-start-without-docker) · [Docker Compose](#docker-compose) · [Mobile and report screenshots](#using-sweety) · [Assignment](CHALLENGE.md)
