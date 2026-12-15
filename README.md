@@ -1,12 +1,22 @@
 # Sweety · Blood glucose journal
 
-Sweety is a mobile-first journal for recording up to four glucose readings a day. See which slots are still open, correct an entry, or review daily and monthly summaries. The screenshots use synthetic data.
+Sweety lets patients record up to four glucose readings per day, review trends and see which doctors can read their reports. Doctors can view assigned journals without changing entries.
 
-Built with React, Vite, Express, Prisma and PostgreSQL.
+**[Download the captioned demo (MP4, 2 min 36 sec)](https://raw.githubusercontent.com/bhanuprakashpeddi-1432/Sweety-Blood-Glucose-Tracker-/main/Sweety-Demo.mp4)** · [Open the video on GitHub](Sweety-Demo.mp4)
 
-[Download the captioned walkthrough (MP4, 2 min 24 sec)](https://raw.githubusercontent.com/bhanuprakashpeddi-1432/Sweety-Blood-Glucose-Tracker-/main/Sweety-Walkthrough.mp4)
+| Time | What to look for |
+| --- | --- |
+| 0:03 | Registration and an empty journal |
+| 0:17 | Validation, saving readings and the four-slot limit |
+| 1:00 | Editing, deleting and reviewing daily history |
+| 1:32 | Asha’s My Doctor section, monthly charts and daily averages |
+| 2:07 | Dr Rao’s sign-in and read-only reports for an assigned patient |
 
-![Desktop dashboard](screenshots/dashboard.png)
+All data in the video and screenshots is synthetic.
+
+![Asha’s daily journal with three readings, a daily summary and Dr Rao listed under My Doctor](screenshots/assigned.png)
+
+Built with React, Vite, Express, Prisma and PostgreSQL. Redis caches reports and BullMQ schedules daily reminder logs.
 
 [Quick start](#quick-start-without-docker) · [Docker Compose](#docker-compose) · [Mobile and report screenshots](#using-sweety) · [Assignment](CHALLENGE.md)
 
@@ -68,7 +78,9 @@ Installation runs `prisma generate`. Deploy applies committed migrations to an e
 
 Create an account at `/register` or sign in at `/login`. The journal at `/dashboard` restores your session on reload.
 
-![Sweety sign-in form with a glucose meter and journal illustration](screenshots/login.png)
+| Sign in | Create an account |
+| --- | --- |
+| ![Sign-in page](screenshots/login.png) | ![Registration page](screenshots/register.png) |
 
 ### Log a reading
 
@@ -78,19 +90,25 @@ Choose a date and select **Add reading**. Enter a whole number from 40 to 600 mg
 | --- | --- |
 | <img src="screenshots/mobile.png" width="320" alt="Mobile journal with three of four slots logged"> | <img src="screenshots/editor.png" width="320" alt="Reading form with date, time slot and glucose value"> |
 
+[View the desktop journal without an assigned doctor](screenshots/dashboard.png)
+
 ### Review reports
 
 **Daily** covers the selected date. **Month to date** starts on the first of that month and ends on the selected date. **Previous month** covers the entire preceding calendar month.
 
 The summary averages all readings in the period. Each chart point represents a single day's average in mg/dl. Missing days break the line. Expand **View daily values** for a keyboard-accessible table of dates and averages.
 
-![Monthly chart](screenshots/monthly.png)
+![Month-to-date report with a point for each logged day](screenshots/monthly.png)
+
+[View the expanded daily values table](screenshots/daily-values.png)
 
 ### My Doctor
 
 Below the daily readings, patients can see each assigned doctor's name, email and read-only access status. If no one is assigned, the journal shows “No doctor assigned yet.” The list refreshes on focus and every minute while the tab is visible.
 
-![Patient journal showing an assigned doctor](screenshots/assigned.png)
+| Patient view on mobile | Doctor view on mobile |
+| --- | --- |
+| <img src="screenshots/assigned-mobile.png" width="320" alt="Asha’s journal listing Dr Rao under My Doctor"> | <img src="screenshots/doctor-mobile.png" width="320" alt="Dr Rao’s read-only report for Asha"> |
 
 ### Doctor access
 
@@ -110,7 +128,7 @@ Doctors choose an assigned patient and can review daily readings, month-to-date 
 ## Tests
 - `npm test` runs the API suite and React Testing Library form tests. Run them separately with `npm run test:api` and `npm run test:ui`. The API suite uses isolated in-memory PostgreSQL, an in-memory cache and the reminder function by default.
 - Set `TEST_REDIS_URL` to a dedicated test Redis instance before running `npm test` to exercise Redis and run an immediate BullMQ job in a unique test queue. The suite checks cache hits, offline changes, assignment revocation, pagination, validation and ownership.
-- Run `npm run build` then `node smoke.mjs` with Google Chrome installed. Playwright starts a temporary isolated server, checks the journal and report flows, and refreshes all seven screenshots in `screenshots/`.
+- Run `npm run build` then `node smoke.mjs` with Google Chrome installed. Playwright starts a temporary isolated server, checks the journal and report flows, and refreshes all eleven screenshots in `screenshots/`.
 
 ## Notes
 - Dates follow the server's Asia/Kolkata timezone by default. The previous month is relative to the selected day. The daily list stays on that day across report tabs.
