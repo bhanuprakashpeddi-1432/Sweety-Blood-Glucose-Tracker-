@@ -1,5 +1,12 @@
 name: sweety
 services:
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
   db:
     image: postgres:16-alpine
     environment:
@@ -16,10 +23,13 @@ services:
   app:
     build: .
     depends_on:
+      redis:
+        condition: service_healthy
       db:
         condition: service_healthy
     environment:
       HOST: 0.0.0.0
+      REDIS_URL: redis://redis:6379
       DATABASE_URL: postgresql://sweety:${COMPOSE_DB_PASSWORD:-local_sweety_demo}@db:5432/sweety
       TZ: ${TZ:-Asia/Kolkata}
     ports:

@@ -5,6 +5,9 @@ import {connect} from './db.mjs'
 import {createApp} from './api.mjs'
 import {reportCache} from './cache.mjs'
 import {once} from 'node:events'
+import {logReminders,startReminders} from './reminders.mjs'
+import {today} from './db.mjs'
+import {randomUUID} from 'node:crypto'
 
 test('Sweety API',async t=>{
   const db = await connect(true)
@@ -134,5 +137,25 @@ test('Sweety API',async t=>{
     assert.deepEqual((await a.get(path+'?page=99')).body.readings,[])
     for (const q of ['page=0','page=-2','limit=101','limit=1.5','page=1&page=2'])
       await a.get(path+'?'+q).expect(400)
+  })
+  await t.test('reminders include zero and partial days and exclude completed days',async()=>{
+    const logs = []
+    const log = (_,row)=>logs.push(row)
+    assert.equal(await logReminders(db,today(),log),2)
+    for (let slot=0;slot<4;slot++) await add({slot,day:today()}).expect(201)
+    await b.post(path).send({...reading,day:today()}).expect(201)
+    logs.length = 0
+    if (redis) {
+      const jobs = startReminders(db,process.env.TEST_REDIS_URL,{name:'test-'+randomUUID(),log})
+      try {
+        await jobs.scheduled
+        assert.equal((await jobs.queue.getJobScheduler('daily-journal')).pattern,'0 20 * * *')
+        const done = once(jobs.worker,'completed',{signal:AbortSignal.timeout(10000)})
+        await jobs.queue.add('manual',{}, {removeOnComplete:true})
+        await done
+        await jobs.queue.removeJobScheduler('daily-journal')
+      } finally { await jobs.close() }
+    } else await logReminders(db,today(),log)
+    assert.deepEqual(logs,[{userId:(await b.get('/api/me')).body.id,day:today()}])
   })
 })

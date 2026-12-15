@@ -10,3 +10,5 @@
 !db.mjs
 !server.mjs
 !seed.mjs
+!cache.mjs
+!reminders.mjs
